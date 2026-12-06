@@ -250,7 +250,9 @@ body{background:#f5f5f5}
 
 /* ---- Datos del cliente en presupuesto ---- */
 .pdat-box{background:var(--brand-light);border:1.5px solid #b2ccaf;border-radius:8px;padding:8px;margin-bottom:10px}
-.pdat-editing{display:none;background:#fff3cd;border:1px solid #ffc107;color:#856404;border-radius:6px;padding:1px 8px;font-size:11px;font-weight:600;margin-bottom:6px}
+.pdat-title{font-size:12px;font-weight:600;color:var(--brand-dark);margin-bottom:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pdat-title .opt{font-weight:400;color:#888}
+.pdat-editing{display:none;background:#fff3cd;border:1px solid #ffc107;color:#856404;border-radius:6px;padding:1px 8px;font-size:11px;font-weight:600}
 .pdat-grid{display:grid;grid-template-columns:1.2fr 1fr 1.5fr 1.5fr;gap:6px}
 @media(max-width:700px){.pdat-grid{grid-template-columns:1fr 1fr}}
 .pdat-grid input{padding:7px 9px;font-size:13px;border:1.5px solid #ccc;border-radius:6px;background:#fff;color:#111;width:100%;min-width:0}
@@ -345,17 +347,20 @@ body{background:#f5f5f5}
         <button class="btn-green" onclick="agregarManual()">Agregar</button>
       </div>
     </div>
-    <div class="pdat-box">
-      <span class="pdat-editing" id="pdat-editing"><i class="ti ti-pencil"></i> Presupuesto guardado cargado</span>
-      <div class="pdat-grid">
-        <input type="text" id="presu-nombre" list="clientes-datalist" placeholder="Nombre" oninput="presuInfoChanged()" onchange="presuAutoCliente()" autocomplete="off"/>
-        <input type="tel" id="presu-tel" placeholder="Teléfono" oninput="presuInfoChanged()"/>
-        <input type="text" id="presu-dir" placeholder="Dirección" oninput="presuInfoChanged()" autocomplete="off"/>
-        <input type="text" id="presu-notas" placeholder="Notas" oninput="presuInfoChanged()" autocomplete="off"/>
-      </div>
-      <datalist id="clientes-datalist"></datalist>
-    </div>
     <div id="carrito-body"></div>
+    <div id="pdat-holder" style="display:none">
+      <div class="pdat-box" id="pdat-box">
+        <div class="pdat-title"><i class="ti ti-notes"></i> Datos del cliente y notas <span class="opt">(opcional)</span> <span class="pdat-editing" id="pdat-editing"><i class="ti ti-pencil"></i> Presupuesto guardado cargado</span></div>
+        <div class="pdat-grid">
+          <input type="text" id="presu-nombre" list="clientes-datalist" placeholder="Nombre" oninput="presuInfoChanged()" onchange="presuAutoCliente()" autocomplete="off"/>
+          <input type="tel" id="presu-tel" placeholder="Teléfono" oninput="presuInfoChanged()"/>
+          <input type="text" id="presu-dir" placeholder="Dirección" oninput="presuInfoChanged()" autocomplete="off"/>
+          <input type="text" id="presu-notas" placeholder="Notas" oninput="presuInfoChanged()" autocomplete="off"/>
+        </div>
+        <datalist id="clientes-datalist"></datalist>
+      </div>
+    </div>
+    
   </div>
   <div class="card" id="presupuestos-card">
     <div class="card-title"><i class="ti ti-file-invoice"></i> Presupuestos guardados <span id="presupuestos-count" style="font-size:12px;color:#888;font-weight:400"></span></div>
@@ -1158,6 +1163,9 @@ function aplicarDescuento(p){
 function renderCarrito() {
   renderPresupuestos();
   var body=document.getElementById('carrito-body');
+  var pdatBox=document.getElementById('pdat-box');
+  var pdatHolder=document.getElementById('pdat-holder');
+  if(pdatBox && pdatHolder) pdatHolder.appendChild(pdatBox); // resguardar antes de redibujar
   if(!carrito.length){
     body.innerHTML='<div class="carrito-empty"><i class="ti ti-shopping-cart" style="font-size:28px;display:block;margin-bottom:8px"></i>El carrito está vacío.<br>Buscá productos y usá el botón Agregar.</div>';
     return;
@@ -1183,8 +1191,11 @@ function renderCarrito() {
 
 +'</div></div>'
   +'<div class="total-bar"><div><div class="total-label">Subtotal: '+fmtNum(subtotal)+'</div>'+(descuentoCarrito?'<div style="font-size:12px;color:#2c5f2e">Descuento '+descuentoCarrito+'%: -'+fmtNum(descuento)+'</div>':'')+'</div><div class="total-valor">'+fmtNum(total)+'</div></div>'
+  +'<div id="pdat-slot" style="margin-top:12px"></div>'
   +'<div class="cart-actions"><button class="btn-vaciar" onclick="vaciarCarrito()"><i class="ti ti-trash"></i> Vaciar carrito</button><button class="btn-save" onclick="guardarPresupuesto()"><i class="ti ti-device-floppy"></i> Guardar presupuesto</button><button class="btn-png" onclick="descargarPNG()"><i class="ti ti-photo-down"></i> Descargar presupuesto</button></div>'
   +'<button class="btn-confirmar-pedido" style="margin-top:10px" onclick="convertirEnPedido()"><i class="ti ti-moped"></i> Convertir carrito en pedido</button>';
+  var slot=document.getElementById('pdat-slot');
+  if(slot && pdatBox) slot.appendChild(pdatBox);
 }
 
 function cambiarQtyCarrito(i, delta) {
