@@ -249,14 +249,12 @@ body{background:#f5f5f5}
 
 
 /* ---- Datos del cliente en presupuesto ---- */
-.pdat-box{background:var(--brand-light);border:1.5px solid #b2ccaf;border-radius:10px;padding:12px 14px;margin-bottom:12px}
-.pdat-title{font-size:12px;font-weight:600;color:var(--brand-dark);text-transform:uppercase;letter-spacing:0.4px;margin-bottom:8px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.pdat-title .opt{font-weight:400;text-transform:none;color:#888;letter-spacing:0}
-.pdat-editing{display:none;background:#fff3cd;border:1px solid #ffc107;color:#856404;border-radius:6px;padding:2px 8px;font-size:11px;font-weight:600;text-transform:none;letter-spacing:0}
-.pdat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-@media(max-width:600px){.pdat-grid{grid-template-columns:1fr}}
-.pdat-grid input,.pdat-grid textarea{padding:9px 12px;font-size:14px;border:1.5px solid #ccc;border-radius:8px;background:#fff;color:#111;width:100%}
-.pdat-grid input:focus,.pdat-grid textarea:focus{outline:none;border-color:var(--brand)}
+.pdat-box{background:var(--brand-light);border:1.5px solid #b2ccaf;border-radius:8px;padding:8px;margin-bottom:10px}
+.pdat-editing{display:none;background:#fff3cd;border:1px solid #ffc107;color:#856404;border-radius:6px;padding:1px 8px;font-size:11px;font-weight:600;margin-bottom:6px}
+.pdat-grid{display:grid;grid-template-columns:1.2fr 1fr 1.5fr 1.5fr;gap:6px}
+@media(max-width:700px){.pdat-grid{grid-template-columns:1fr 1fr}}
+.pdat-grid input{padding:7px 9px;font-size:13px;border:1.5px solid #ccc;border-radius:6px;background:#fff;color:#111;width:100%;min-width:0}
+.pdat-grid input:focus{outline:none;border-color:var(--brand)}
 .presu-datos{font-size:12px;color:#888;display:flex;flex-wrap:wrap;gap:8px;margin-top:3px}
 .presu-notas{font-size:12px;color:#888;font-style:italic;margin-top:3px}
 </style>
@@ -348,12 +346,12 @@ body{background:#f5f5f5}
       </div>
     </div>
     <div class="pdat-box">
-      <div class="pdat-title"><i class="ti ti-notes"></i> Datos del cliente / notas <span class="opt">(opcional)</span> <span class="pdat-editing" id="pdat-editing"><i class="ti ti-pencil"></i> Presupuesto guardado cargado</span></div>
+      <span class="pdat-editing" id="pdat-editing"><i class="ti ti-pencil"></i> Presupuesto guardado cargado</span>
       <div class="pdat-grid">
-        <input type="text" id="presu-nombre" list="clientes-datalist" placeholder="Nombre del cliente" oninput="presuInfoChanged()" onchange="presuAutoCliente()" autocomplete="off"/>
+        <input type="text" id="presu-nombre" list="clientes-datalist" placeholder="Nombre" oninput="presuInfoChanged()" onchange="presuAutoCliente()" autocomplete="off"/>
         <input type="tel" id="presu-tel" placeholder="Teléfono" oninput="presuInfoChanged()"/>
-        <input type="text" id="presu-dir" placeholder="Dirección" oninput="presuInfoChanged()" style="grid-column:1/-1" autocomplete="off"/>
-        <textarea id="presu-notas" rows="2" placeholder="Notas (ej: viene el viernes a confirmar, consultar con el maestro...)" oninput="presuInfoChanged()" style="grid-column:1/-1;resize:vertical"></textarea>
+        <input type="text" id="presu-dir" placeholder="Dirección" oninput="presuInfoChanged()" autocomplete="off"/>
+        <input type="text" id="presu-notas" placeholder="Notas" oninput="presuInfoChanged()" autocomplete="off"/>
       </div>
       <datalist id="clientes-datalist"></datalist>
     </div>
