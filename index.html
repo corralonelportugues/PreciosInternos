@@ -2543,6 +2543,12 @@ var PAGOS_HORARIOS = {
   5: [[8 * 60, 12 * 60 + 30], [14 * 60, 18 * 60 + 30]],
   6: [[8 * 60, 13 * 60 + 30]]
 };
+// Cuentas/mails cuyos pagos NO se muestran como alerta (ni suena el aviso)
+var PAGOS_SILENCIADOS = ['cibertano@yahoo.com.ar'];
+function pagoSilenciado(p) {
+  var txt = JSON.stringify(p || {}).toLowerCase();
+  return PAGOS_SILENCIADOS.some(function (c) { return txt.indexOf(c.toLowerCase()) > -1; });
+}
 var pagosSeq = null;       // ultimo pago que esta pantalla ya vio
 var pagosEnVuelo = false;  // evita consultas superpuestas
 
@@ -2605,6 +2611,8 @@ function pedidoCandidato(monto) {
 }
 
 function mostrarPagos(lista) {
+  lista = lista.filter(function (p) { return !pagoSilenciado(p); });
+  if (!lista.length) return;
   var box = document.getElementById('pagos-alertas');
   if (!box) {
     box = document.createElement('div');
