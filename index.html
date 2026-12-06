@@ -247,6 +247,18 @@ body{background:#f5f5f5}
 .ticket-ped-dir{font-size:18px;font-weight:700;color:#111;margin:2px 0 6px;line-height:1.3}
 .ticket-ped-entrega{font-size:15px;font-weight:700;color:#2c5f2e;margin:10px 0 4px}
 
+
+/* ---- Datos del cliente en presupuesto ---- */
+.pdat-box{background:var(--brand-light);border:1.5px solid #b2ccaf;border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.pdat-title{font-size:12px;font-weight:600;color:var(--brand-dark);text-transform:uppercase;letter-spacing:0.4px;margin-bottom:8px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pdat-title .opt{font-weight:400;text-transform:none;color:#888;letter-spacing:0}
+.pdat-editing{display:none;background:#fff3cd;border:1px solid #ffc107;color:#856404;border-radius:6px;padding:2px 8px;font-size:11px;font-weight:600;text-transform:none;letter-spacing:0}
+.pdat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:600px){.pdat-grid{grid-template-columns:1fr}}
+.pdat-grid input,.pdat-grid textarea{padding:9px 12px;font-size:14px;border:1.5px solid #ccc;border-radius:8px;background:#fff;color:#111;width:100%}
+.pdat-grid input:focus,.pdat-grid textarea:focus{outline:none;border-color:var(--brand)}
+.presu-datos{font-size:12px;color:#888;display:flex;flex-wrap:wrap;gap:8px;margin-top:3px}
+.presu-notas{font-size:12px;color:#888;font-style:italic;margin-top:3px}
 </style>
 </head>
 <body>
@@ -335,10 +347,21 @@ body{background:#f5f5f5}
         <button class="btn-green" onclick="agregarManual()">Agregar</button>
       </div>
     </div>
+    <div class="pdat-box">
+      <div class="pdat-title"><i class="ti ti-notes"></i> Datos del cliente / notas <span class="opt">(opcional)</span> <span class="pdat-editing" id="pdat-editing"><i class="ti ti-pencil"></i> Presupuesto guardado cargado</span></div>
+      <div class="pdat-grid">
+        <input type="text" id="presu-nombre" list="clientes-datalist" placeholder="Nombre del cliente" oninput="presuInfoChanged()" onchange="presuAutoCliente()" autocomplete="off"/>
+        <input type="tel" id="presu-tel" placeholder="Teléfono" oninput="presuInfoChanged()"/>
+        <input type="text" id="presu-dir" placeholder="Dirección" oninput="presuInfoChanged()" style="grid-column:1/-1" autocomplete="off"/>
+        <textarea id="presu-notas" rows="2" placeholder="Notas (ej: viene el viernes a confirmar, consultar con el maestro...)" oninput="presuInfoChanged()" style="grid-column:1/-1;resize:vertical"></textarea>
+      </div>
+      <datalist id="clientes-datalist"></datalist>
+    </div>
     <div id="carrito-body"></div>
   </div>
   <div class="card" id="presupuestos-card">
     <div class="card-title"><i class="ti ti-file-invoice"></i> Presupuestos guardados <span id="presupuestos-count" style="font-size:12px;color:#888;font-weight:400"></span></div>
+    <input class="cliente-filter" type="text" id="presu-filter" placeholder="Buscar presupuesto por cliente, dirección, teléfono, nota o producto..." oninput="renderPresupuestos()" autocomplete="off"/>
     <div id="presupuestos-body"></div>
   </div>
 </div>
@@ -683,6 +706,7 @@ var LOGO_B64 = '/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQw
 var descuentoCarrito = 0;
 var presupuestos = cargarPresupuestosLS();
 var presupuestoActualId = null;
+var carritoInfo = { nombre:'', tel:'', dir:'', notas:'' };
 var faltantes = {};
 var WA_FALTANTES = "5491122125551";
 var PASS_EDICION = "0000";
@@ -976,7 +1000,7 @@ function showTab(t) {
   if (t === 'faltantes') renderFaltantes();
   if (t === 'clientes') renderClientes();
   if (t === 'prestados') renderPrestados();
-  if (t === 'pedidos') { renderProximos(); renderPedResumen(); }
+  if (t === 'pedidos') { prefillPedidoDesdeCarrito(); renderProximos(); renderPedResumen(); }
   if (t === 'historial') renderHistorial();
 }
 
@@ -1175,7 +1199,7 @@ function setQtyCarrito(i, v) {
 }
 function quitarCarrito(i) { carrito.splice(i, 1); actualizarBadge(); renderCarrito(); }
 function vaciarCarrito() {
-  if (confirm('¿Vaciar el carrito?')) { carrito = []; descuentoCarrito=0; presupuestoActualId=null; actualizarBadge(); renderCarrito(); }
+  if (confirm('¿Vaciar el carrito?')) { carrito = []; descuentoCarrito=0; presuReset(); actualizarBadge(); renderCarrito(); }
 }
 
 // ---------- PNG Export ----------
@@ -1213,6 +1237,7 @@ var resumenDescuento =
         'J Bustamante y Guevara 1095, Hurlingham &nbsp;·&nbsp; WhatsApp: 11 2212-5551 &nbsp;·&nbsp; Teléfono: 4662-0552' +
       '<div class="ticket-date">' + fecha + '</div>' +
     '</div>' +
+    presuBloqueTicket() +
     '<table class="ticket-table">' +
       '<thead><tr>' +
         '<th class="num" style="width:60px">Cant.</th>' +
@@ -1559,6 +1584,7 @@ function quitarCliente(i) {
 }
 
 function actualizarClientesBadge() {
+  actualizarClientesDatalist();
   var b = document.getElementById('clientes-badge');
   if (clientes.length > 0) { b.textContent = clientes.length; b.style.display = 'inline'; }
   else { b.style.display = 'none'; }
@@ -1920,6 +1946,7 @@ function confirmarPedido() {
   setTurno('mañana');
   carrito = [];
   descuentoCarrito = 0;
+  presuCerrarAlConfirmar();
   pedPago = '';
   ['domicilio','fiado','debe','efectivo','transferencia','credito','debito'].forEach(function(x){
     document.getElementById('pago-' + x).classList.remove('active');
@@ -2201,6 +2228,90 @@ function guardarPedidosEnSheets() {
 }
 
 
+// ---------- Datos del cliente / notas del presupuesto ----------
+
+// Respaldo local de tel/dir/notas por id (por si la hoja de Sheets no guarda esas columnas)
+function presuExtraGet(id) {
+  try {
+    var m = JSON.parse(localStorage.getItem('presupuestos_extra_v1') || '{}');
+    return (m && m[String(id)]) || {};
+  } catch (e) { return {}; }
+}
+function presuExtraSave() {
+  try {
+    var m = {};
+    presupuestos.forEach(function(p){ if (p.tel || p.dir || p.notas) m[p.id] = { tel: p.tel, dir: p.dir, notas: p.notas }; });
+    localStorage.setItem('presupuestos_extra_v1', JSON.stringify(m));
+  } catch (e) {}
+}
+
+function presuInfoChanged() {
+  carritoInfo.nombre = document.getElementById('presu-nombre').value;
+  carritoInfo.tel    = document.getElementById('presu-tel').value;
+  carritoInfo.dir    = document.getElementById('presu-dir').value;
+  carritoInfo.notas  = document.getElementById('presu-notas').value;
+}
+function presuSetInputs() {
+  document.getElementById('presu-nombre').value = carritoInfo.nombre || '';
+  document.getElementById('presu-tel').value    = carritoInfo.tel || '';
+  document.getElementById('presu-dir').value    = carritoInfo.dir || '';
+  document.getElementById('presu-notas').value  = carritoInfo.notas || '';
+  document.getElementById('pdat-editing').style.display = presupuestoActualId ? 'inline-block' : 'none';
+}
+function presuReset() {
+  carritoInfo = { nombre:'', tel:'', dir:'', notas:'' };
+  presupuestoActualId = null;
+  presuSetInputs();
+}
+function presuTieneInfo() {
+  return !!((carritoInfo.nombre || '').trim() || (carritoInfo.tel || '').trim() || (carritoInfo.dir || '').trim() || (carritoInfo.notas || '').trim());
+}
+// Si el nombre coincide con un cliente cargado, completa teléfono y dirección (solo si están vacíos)
+function presuAutoCliente() {
+  var n = document.getElementById('presu-nombre').value.trim().toLowerCase();
+  if (!n) return;
+  var c = clientes.find(function(x){ return x.nombre.toLowerCase() === n; });
+  if (!c) return;
+  if (!document.getElementById('presu-tel').value.trim() && c.tel) document.getElementById('presu-tel').value = c.tel;
+  if (!document.getElementById('presu-dir').value.trim() && c.dir) document.getElementById('presu-dir').value = c.dir;
+  presuInfoChanged();
+}
+function actualizarClientesDatalist() {
+  var dl = document.getElementById('clientes-datalist');
+  if (!dl) return;
+  dl.innerHTML = clientes.map(function(c){ return '<option value="' + escAttr(cap(c.nombre)) + '"></option>'; }).join('');
+}
+// Bloque con datos del cliente para el PNG del presupuesto
+function presuBloqueTicket() {
+  var n = (carritoInfo.nombre || '').trim(), d = (carritoInfo.dir || '').trim(),
+      t = (carritoInfo.tel || '').trim(), no = (carritoInfo.notas || '').trim();
+  if (!n && !d && !t && !no) return '';
+  return '<div style="margin:12px 0 14px">' +
+    (n ? '<div class="ticket-ped-cliente">Cliente: ' + escAttr(cap(n)) + '</div>' : '') +
+    (d ? '<div class="ticket-ped-dir">' + escAttr(d) + '</div>' : '') +
+    ((t || no) ? '<div class="ticket-ped-meta">' + (t ? 'Tel: ' + escAttr(t) : '') + (t && no ? ' &nbsp;-&nbsp; ' : '') + (no ? escAttr(no) : '') + '</div>' : '') +
+  '</div>';
+}
+// Al abrir Pedidos: completa con lo cargado en el carrito (solo campos vacíos)
+function prefillPedidoDesdeCarrito() {
+  if (!presuTieneInfo()) return;
+  var set = function(id, v) { var el = document.getElementById(id); if (el && !el.value.trim() && v) el.value = v; };
+  set('ped-dir', (carritoInfo.dir || '').trim());
+  set('ped-nombre', (carritoInfo.nombre || '').trim() ? cap(carritoInfo.nombre.trim()) : '');
+  set('ped-tel', (carritoInfo.tel || '').trim());
+  set('ped-aclaraciones', (carritoInfo.notas || '').trim());
+}
+// Al confirmar un pedido: el presupuesto cargado ya se concretó, se limpia y se quita de la lista
+function presuCerrarAlConfirmar() {
+  var id = presupuestoActualId;
+  presuReset();
+  if (id && presupuestos.some(function(x){ return x.id === id; })) {
+    presupuestos = presupuestos.filter(function(x){ return x.id !== id; });
+    persistirPresupuestos();
+  }
+  renderPresupuestos();
+}
+
 // ---------- Presupuestos guardados (localStorage) ----------
 var PRESU_KEY = 'presupuestos_v1';
 
@@ -2213,6 +2324,7 @@ function cargarPresupuestosLS() {
 }
 
 function persistirPresupuestos() {
+  presuExtraSave();
   try { localStorage.setItem(PRESU_KEY, JSON.stringify(presupuestos)); }
   catch (e) { alert('No se pudo guardar el presupuesto en este navegador.'); return false; }
   guardarPresupuestosEnSheets();
@@ -2223,9 +2335,13 @@ var PRESU_SYNC_KEY = 'presupuestos_sync_ok';
 
 function normalizarPresupuesto(p) {
   if (!p || !Array.isArray(p.items)) return null;
+  var ex = presuExtraGet(p.id);
   return {
     id: String(p.id),
     nombre: String(p.nombre || 'Presupuesto sin nombre'),
+    tel: String(p.tel || ex.tel || ''),
+    dir: String(p.dir || ex.dir || ''),
+    notas: String(p.notas || ex.notas || ''),
     fecha: String(p.fecha || ''),
     descuento: parseFloat(p.descuento) || 0,
     total: parseFloat(p.total) || 0,
@@ -2300,19 +2416,20 @@ function totalCarrito(items, desc) {
 
 function guardarPresupuesto() {
   if (!carrito.length) { toast('El carrito está vacío'); return; }
+  presuInfoChanged();
   var actual = presupuestos.find(function(x){ return x.id === presupuestoActualId; });
-  var nombre = prompt('Nombre del presupuesto (cliente u obra):', actual ? actual.nombre : '');
-  if (nombre === null) return;
-  nombre = nombre.trim() || 'Presupuesto sin nombre';
   var items = JSON.parse(JSON.stringify(carrito));
   var datos = {
-    nombre: nombre,
+    nombre: (carritoInfo.nombre || '').trim() || 'Presupuesto sin nombre',
+    tel: (carritoInfo.tel || '').trim(),
+    dir: (carritoInfo.dir || '').trim(),
+    notas: (carritoInfo.notas || '').trim(),
     fecha: new Date().toISOString(),
     items: items,
     descuento: descuentoCarrito,
     total: totalCarrito(items, descuentoCarrito)
   };
-  if (actual && actual.nombre === nombre) {
+  if (actual) {
     Object.keys(datos).forEach(function(k){ actual[k] = datos[k]; });
     toast('Presupuesto actualizado ✓');
   } else {
@@ -2321,6 +2438,7 @@ function guardarPresupuesto() {
     presupuestoActualId = datos.id;
     toast('Presupuesto guardado ✓');
   }
+  presuSetInputs();
   if (persistirPresupuestos()) renderPresupuestos();
 }
 
@@ -2331,6 +2449,11 @@ function cargarPresupuesto(id) {
   carrito = JSON.parse(JSON.stringify(p.items));
   descuentoCarrito = p.descuento || 0;
   presupuestoActualId = p.id;
+  carritoInfo = {
+    nombre: p.nombre === 'Presupuesto sin nombre' ? '' : p.nombre,
+    tel: p.tel || '', dir: p.dir || '', notas: p.notas || ''
+  };
+  presuSetInputs();
   actualizarBadge();
   renderCarrito();
   if (typeof renderPedResumen === 'function') renderPedResumen();
@@ -2355,14 +2478,28 @@ function renderPresupuestos() {
     body.innerHTML = '<div class="carrito-empty"><i class="ti ti-file-invoice" style="font-size:28px;display:block;margin-bottom:8px"></i>No hay presupuestos guardados.<br>Armá el carrito y tocá «Guardar presupuesto».</div>';
     return;
   }
-  body.innerHTML = presupuestos.map(function(p) {
+  var fEl = document.getElementById('presu-filter');
+  var q = _norm(fEl ? fEl.value.trim() : '');
+  var lista = presupuestos.filter(function(p) {
+    if (!q) return true;
+    return _norm(p.nombre).indexOf(q) > -1 || _norm(p.dir).indexOf(q) > -1 || _norm(p.tel).indexOf(q) > -1 || _norm(p.notas).indexOf(q) > -1 ||
+      p.items.some(function(it){ return _norm(it.nombre).indexOf(q) > -1; });
+  });
+  if (!lista.length) {
+    body.innerHTML = '<div class="carrito-empty">Sin resultados.</div>';
+    return;
+  }
+  body.innerHTML = lista.map(function(p) {
     var d = new Date(p.fecha);
     var fecha = d.toLocaleDateString('es-AR', { day:'2-digit', month:'2-digit', year:'numeric' });
     var n = p.items.length;
     var actual = p.id === presupuestoActualId;
     return '<div class="presu-row' + (actual ? ' presu-actual' : '') + '">' +
       '<div class="presu-info"><div class="presu-nombre">' + escAttr(p.nombre) + (actual ? ' <span style="font-size:11px;color:var(--brand);font-weight:500">· en el carrito</span>' : '') + '</div>' +
-      '<div class="presu-meta">' + fecha + ' &nbsp;·&nbsp; ' + n + ' producto' + (n === 1 ? '' : 's') + (p.descuento ? ' &nbsp;·&nbsp; desc. ' + p.descuento + '%' : '') + '</div></div>' +
+      '<div class="presu-meta">' + fecha + ' &nbsp;·&nbsp; ' + n + ' producto' + (n === 1 ? '' : 's') + (p.descuento ? ' &nbsp;·&nbsp; desc. ' + p.descuento + '%' : '') + '</div>' +
+      ((p.dir || p.tel) ? '<div class="presu-datos">' + (p.dir ? '<span><i class="ti ti-map-pin"></i> ' + escAttr(p.dir) + '</span>' : '') + (p.tel ? '<span><i class="ti ti-phone"></i> ' + escAttr(p.tel) + '</span>' : '') + '</div>' : '') +
+      (p.notas ? '<div class="presu-notas"><i class="ti ti-info-circle"></i> ' + escAttr(p.notas) + '</div>' : '') +
+      '</div>' +
       '<div class="presu-total">' + fmtNum(p.total) + '</div>' +
       '<button class="btn-add-cart" onclick="cargarPresupuesto(\'' + p.id + '\')"><i class="ti ti-shopping-cart-plus"></i> Cargar</button>' +
       '<button class="btn-del-cart" title="Eliminar" onclick="eliminarPresupuesto(\'' + p.id + '\')"><i class="ti ti-trash"></i></button>' +
@@ -2371,6 +2508,8 @@ function renderPresupuestos() {
 }
 
 document.getElementById('prest-cuando').value = new Date().toISOString().slice(0,10);
+presuSetInputs();
+actualizarClientesDatalist();
 renderPresupuestos();
 poblarSelectsFecha();
 cargarDesdeSheets();
