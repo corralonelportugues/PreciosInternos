@@ -1161,6 +1161,7 @@ function aplicarDescuento(p){
 
 
 function renderCarrito() {
+  if (!carrito.length && (presuTieneInfo() || presupuestoActualId)) presuReset();
   renderPresupuestos();
   var body=document.getElementById('carrito-body');
   var pdatBox=document.getElementById('pdat-box');
@@ -2271,6 +2272,7 @@ function presuReset() {
   carritoInfo = { nombre:'', tel:'', dir:'', notas:'' };
   presupuestoActualId = null;
   presuSetInputs();
+  limpiarPrefillPedido();
 }
 function presuTieneInfo() {
   return !!((carritoInfo.nombre || '').trim() || (carritoInfo.tel || '').trim() || (carritoInfo.dir || '').trim() || (carritoInfo.notas || '').trim());
@@ -2302,9 +2304,17 @@ function presuBloqueTicket() {
   '</div>';
 }
 // Al abrir Pedidos: completa con lo cargado en el carrito (solo campos vacíos)
+var _pedAuto = {};  // lo que se autocompletó en Pedidos desde el carrito (para poder deshacerlo)
+function limpiarPrefillPedido() {
+  Object.keys(_pedAuto).forEach(function(id){
+    var el = document.getElementById(id);
+    if (el && el.value === _pedAuto[id]) el.value = '';
+  });
+  _pedAuto = {};
+}
 function prefillPedidoDesdeCarrito() {
-  if (!presuTieneInfo()) return;
-  var set = function(id, v) { var el = document.getElementById(id); if (el && !el.value.trim() && v) el.value = v; };
+  if (!carrito.length || !presuTieneInfo()) return;
+  var set = function(id, v) { var el = document.getElementById(id); if (el && !el.value.trim() && v) { el.value = v; _pedAuto[id] = v; } };
   set('ped-dir', (carritoInfo.dir || '').trim());
   set('ped-nombre', (carritoInfo.nombre || '').trim() ? cap(carritoInfo.nombre.trim()) : '');
   set('ped-tel', (carritoInfo.tel || '').trim());
