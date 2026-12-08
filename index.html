@@ -2544,7 +2544,7 @@ var PAGOS_HORARIOS = {
   6: [[8 * 60, 13 * 60 + 30]]
 };
 // Cuentas/mails cuyos pagos NO se muestran como alerta (ni suena el aviso)
-var PAGOS_SILENCIADOS = ['cibertano@yahoo.com.ar'];
+var PAGOS_SILENCIADOS = [];
 function pagoSilenciado(p) {
   var txt = JSON.stringify(p || {}).toLowerCase();
   return PAGOS_SILENCIADOS.some(function (c) { return txt.indexOf(c.toLowerCase()) > -1; });
